@@ -1,131 +1,112 @@
-from gestor import (
-    listar_tareas,
-    agregar_tarea,
-    filtrar_tareas,
-    exportar_csv,
-    obtener_estadisticas,
-    buscar_tarea_por_id,
-    eliminar_tarea_con_auditoria,
-)
+from gestor import GestorAcademico
 
 
-def mostrar_menu():
-    print("\n====================================================")
-    print("  GESTOR DE TAREAS Y CICLOS ACADÉMICOS - IBERO")
-    print("====================================================")
+def mostrar_menu() -> None:
+    print("\n==============================================")
+    print("  GESTOR DE TAREAS Y CICLOS ACADÉMICOS v2.0")
+    print("==============================================")
     print("1. Listar todas las tareas")
-    print("2. Registrar nueva tarea académica")
-    print("3. Filtrar tareas por estado o prioridad")
-    print("4. Exportar tareas del ciclo a formato CSV")
-    print("5. Ver resumen estadístico del ciclo académico")
-    print("6. Eliminar tarea (con registro de auditoría)")
+    print("2. Registrar nueva tarea académica (HU-02)")
+    print("3. Filtrar tareas por estado o prioridad (HU-01)")
+    print("4. Exportar listado a archivo CSV (HU-04)")
+    print("5. Ver resumen estadístico del ciclo (HU-05)")
+    print("6. Eliminar tarea con auditoría (HU-03)")
     print("0. Salir")
-    print("====================================================")
+    print("==============================================")
 
 
-def main():
+def ejecutar_cli() -> None:
+    gestor = GestorAcademico()
+
     while True:
         mostrar_menu()
         opcion = input("Seleccione una opción: ").strip()
 
         if opcion == "1":
-            print("\n--- Listado General de Tareas ---")
-            tareas = listar_tareas()
+            tareas = gestor.listar_tareas()
             if not tareas:
-                print("No hay tareas registradas actualmente.")
+                print("\nNo hay tareas registradas en el ciclo actual.")
             else:
+                print("\n--- LISTADO DE TAREAS ---")
                 for t in tareas:
                     print(
-                        f"[{t['id']}] {t['titulo']} | Materia: {t['materia']} | "
-                        f"Ciclo: {t['ciclo']} | Límite: {t['fecha_limite']} | "
-                        f"Prioridad: {t['prioridad']} | Estado: {t['estado']}"
+                        f"[{t.id}] {t.titulo} | {t.asignatura} | Ciclo: {t.ciclo} | "
+                        f"Límite: {t.fecha_limite or 'N/A'} | Prioridad: {t.prioridad} | Estado: {t.estado}"
                     )
 
         elif opcion == "2":
-            print("\n--- Registrar Nueva Tarea Académica (HU-02) ---")
+            print("\n--- REGISTRAR NUEVA TAREA ---")
+            titulo = input("Título de la tarea: ")
+            asignatura = input("Asignatura: ")
+            ciclo = input("Ciclo académico [Ciclo General]: ") or "Ciclo General"
+            fecha_limite = input("Fecha límite (YYYY-MM-DD): ")
+            prioridad = input("Prioridad (Alta / Media / Baja) [Media]: ") or "Media"
             try:
-                titulo = input("Título de la actividad: ")
-                materia = input("Asignatura: ")
-                ciclo = input("Ciclo académico (ej. Ciclo 1 - 2026): ")
-                fecha = input("Fecha límite (YYYY-MM-DD): ")
-                prioridad = input("Prioridad (Alta / Media / Baja) [Media]: ") or "Media"
-                tarea = agregar_tarea(titulo, materia, ciclo, fecha, prioridad)
-                print(f"[OK] Tarea #{tarea['id']} '{tarea['titulo']}' registrada correctamente.")
-            except ValueError as e:
-                print(f"[Error] {e}")
+                tarea = gestor.agregar_tarea(titulo, asignatura, ciclo, fecha_limite, prioridad)
+                print(f"\nTarea registrada exitosamente con ID #{tarea.id}.")
+            except ValueError as error:
+                print(f"\nError de validación: {error}")
 
         elif opcion == "3":
-            print("\n--- Filtrar Tareas (HU-01) ---")
+            print("\n--- FILTRAR TAREAS ---")
             print("1. Filtrar por estado (pendiente / en_progreso / completada)")
             print("2. Filtrar por prioridad (Alta / Media / Baja)")
-            sub_opcion = input("Elija criterio (1 o 2): ").strip()
-
-            if sub_opcion == "1":
+            criterio = input("Seleccione criterio: ").strip()
+            if criterio == "1":
                 valor = input("Ingrese el estado a buscar: ")
-                resultados = filtrar_tareas("estado", valor)
-            elif sub_opcion == "2":
+                resultados = gestor.filtrar_tareas(estado=valor)
+            elif criterio == "2":
                 valor = input("Ingrese la prioridad a buscar: ")
-                resultados = filtrar_tareas("prioridad", valor)
+                resultados = gestor.filtrar_tareas(prioridad=valor)
             else:
-                print("[Error] Criterio no válido.")
+                print("Criterio no válido.")
                 continue
 
             if not resultados:
-                print(f"No se encontraron tareas con el criterio '{valor}'.")
+                print("\nNo se encontraron tareas con ese criterio.")
             else:
                 for t in resultados:
-                    print(
-                        f"[{t['id']}] {t['titulo']} | Materia: {t['materia']} | "
-                        f"Límite: {t['fecha_limite']} | Prioridad: {t['prioridad']} | Estado: {t['estado']}"
-                    )
+                    print(f"[{t.id}] {t.titulo} ({t.asignatura}) - {t.prioridad} | {t.estado}")
 
         elif opcion == "4":
-            print("\n--- Exportar Cronograma a CSV (HU-04) ---")
-            cantidad, ruta = exportar_csv()
-            print(f"[OK] Se exportaron {cantidad} tareas correctamente en '{ruta}'.")
+            ruta = gestor.exportar_reporte_csv()
+            print(f"\nReporte exportado correctamente en: {ruta}")
 
         elif opcion == "5":
-            print("\n--- Resumen Estadístico del Ciclo (HU-05) ---")
-            stats = obtener_estadisticas()
-            print(f"Total de tareas registradas : {stats['total']}")
-            print(f" - Pendientes               : {stats['pendientes']}")
-            print(f" - En progreso              : {stats['en_progreso']}")
-            print(f" - Completadas              : {stats['completadas']}")
-            print(f"Porcentaje de cumplimiento  : {stats['porcentaje_cumplimiento']}%")
-            if stats["vencidas"] > 0:
-                print(f"[ALERTA] Tienes {stats['vencidas']} tarea(s) vencida(s) sin completar.")
-            else:
-                print("[OK] No tienes tareas vencidas a la fecha.")
+            stats = gestor.obtener_estadisticas()
+            print("\n--- RESUMEN ESTADÍSTICO DEL CICLO ---")
+            print(f"Total de tareas:         {stats['total']}")
+            print(f"Pendientes:              {stats['pendientes']}")
+            print(f"En progreso:             {stats['en_progreso']}")
+            print(f"Completadas:             {stats['completadas']}")
+            print(f"Tareas vencidas:         {stats['vencidas']}")
+            print(f"Porcentaje cumplimiento: {stats['porcentaje_cumplimiento']}%")
 
         elif opcion == "6":
-            print("\n--- Eliminar Tarea con Auditoría (HU-03) ---")
             try:
-                tarea_id = int(input("Ingrese el ID de la tarea a eliminar: ").strip())
+                tarea_id = int(input("\nIngrese el ID de la tarea a eliminar: "))
             except ValueError:
-                print("[Error] El ID debe ser un número entero.")
+                print("El ID debe ser un número entero.")
                 continue
 
-            tarea = buscar_tarea_por_id(tarea_id)
+            tarea = gestor.buscar_tarea_por_id(tarea_id)
             if not tarea:
-                print(f"[Error] No existe ninguna tarea con ID #{tarea_id}.")
+                print(f"No existe una tarea con ID #{tarea_id}.")
                 continue
 
-            confirmar = input(
-                f"¿Confirma eliminar '{tarea['titulo']}' (Materia: {tarea['materia']})? [S/N]: "
-            ).strip().lower()
-
-            if confirmar == "s":
-                eliminada = eliminar_tarea_con_auditoria(tarea_id)
-                print(f"[OK] Tarea #{eliminada['id']} eliminada y registrada en 'auditoria.log'.")
+            confirmar = input(f"¿Confirma eliminar '{tarea.titulo}'? (S/N): ").strip().upper()
+            if confirmar == "S":
+                gestor.eliminar_tarea(tarea_id)
+                print("Tarea eliminada y registrada en auditoria.log.")
             else:
-                print("Operación cancelada. La tarea no fue eliminada.")
+                print("Operación cancelada.")
 
         elif opcion == "0":
-            print("Saliendo del Gestor Académico. ¡Éxitos en el ciclo!")
+            print("\nFinalizando Gestor de Tareas y Ciclos Académicos. ¡Hasta pronto!")
             break
         else:
-            print("[Error] Opción no válida. Intente nuevamente.")
+            print("\nOpción no válida. Intente nuevamente.")
 
 
 if __name__ == "__main__":
-    main()
+    ejecutar_cli()
