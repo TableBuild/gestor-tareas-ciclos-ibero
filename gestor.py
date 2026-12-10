@@ -1,4 +1,4 @@
-Python
+
 from typing import Dict, List, Optional, Any
 from models import Tarea
 from storage import RepositorioTareas
