@@ -16,3 +16,4 @@ tareas.json
 # Configuraciones locales de editores
 .vscode/
 .idea/
+*.lnk
